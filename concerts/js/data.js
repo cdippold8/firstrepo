@@ -1,9 +1,9 @@
 // Snapshot of confirmed upcoming concerts, pulled from Gmail (Etix purchase
-// confirmations) and Google Calendar on 2026-08-01. Marketing/newsletter
-// emails (Ticketmaster onsale alerts, SeatGeek recommendations, Live Nation
-// lawn-ticket promos) were excluded — only events with an actual ticket
-// purchase or a calendar invite are listed here. See README.md for how to
-// refresh this list.
+// confirmations) and Google Calendar, last refreshed 2026-11-11 (originally
+// built 2026-08-01). Marketing/newsletter emails (Ticketmaster onsale
+// alerts, SeatGeek recommendations, Live Nation lawn-ticket promos) were
+// excluded — only events with an actual ticket purchase or a calendar
+// invite are listed here. See README.md for how to refresh this list.
 
 const CONCERTS = [
   {
@@ -40,5 +40,12 @@ const CONCERTS = [
     venue: "Aladdin Theater",
     address: "3017 Southeast Milwaukie Avenue, Portland, OR",
     source: "Etix purchase (Order #452457296)",
+  },
+  {
+    artist: "Iceage",
+    date: "2027-04-03T20:00:00-07:00",
+    venue: "Aladdin Theater",
+    address: "3017 Southeast Milwaukie Avenue, Portland, OR",
+    source: "Etix purchase (Order #465444584)",
   },
 ];

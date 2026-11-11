@@ -43,6 +43,16 @@ One more honest caveat: this was built and tested with a mocked Ticketmaster res
 
 Click **+ Add manually** at the top of the page and fill in the artist, date, time, venue, and (optionally) address. Enter the time as Pacific time — that's the time zone all the venues Claude found are in. Manually added and searched-and-added concerts are both saved in your browser's `localStorage`, mixed in with the rest of the list, and show an **×** button so you can remove them. They only live in the browser you added them from — they aren't written back to `js/data.js` and won't show up if you open the app on another device.
 
+### Tracking who's going and who paid
+
+Click **Who's going** on any concert's card to expand it. You can:
+
+- Add the names of people going with you.
+- Pick who bought the tickets ("Me" or one of the people you added) from the **Tickets bought by** dropdown.
+- Check off each other person as they pay back whoever bought the tickets, and check "I've paid" for yourself if someone else was the buyer.
+
+This is saved in your browser's `localStorage`, same as manually-added concerts — it only lives on the device/browser you entered it from and isn't written back to `js/data.js`.
+
 ### Refreshing the list after buying a ticket
 
 Three ways, depending on how much you want Claude involved:

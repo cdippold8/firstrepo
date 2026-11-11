@@ -2,6 +2,8 @@
   const DEFAULT_TIME_ZONE = "America/Los_Angeles"; // used for baked-in data and the manual-add form
   const MANUAL_STORAGE_KEY = "concerts.manual.v1";
   const TM_KEY_STORAGE_KEY = "concerts.tmApiKey.v1";
+  const ATTENDEES_STORAGE_KEY = "concerts.attendees.v1";
+  const expandedAttendees = new Set(); // dedupeKeys with an open "who's going" panel, kept across re-renders
   const MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -115,22 +117,173 @@
   }
 
   // A rough "already on the list" key so re-adding the same search result
-  // twice doesn't create a duplicate card.
+  // twice doesn't create a duplicate card. Also used to key "who's going"
+  // data, since baked-in concerts have no stable id.
   function dedupeKey(c) {
     return `${c.date}|${c.venue}`.toLowerCase();
+  }
+
+  function loadAttendees() {
+    try {
+      const raw = localStorage.getItem(ATTENDEES_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveAttendees(all) {
+    try {
+      localStorage.setItem(ATTENDEES_STORAGE_KEY, JSON.stringify(all));
+    } catch (e) {
+      // localStorage unavailable — edits just won't persist between visits.
+    }
+  }
+
+  function getAttendeeRecord(all, key) {
+    return all[key] || { buyer: "me", mePaid: false, people: [] };
+  }
+
+  function updateAttendeeRecord(key, mutate) {
+    const all = loadAttendees();
+    const record = getAttendeeRecord(all, key);
+    mutate(record);
+    all[key] = record;
+    saveAttendees(all);
+    expandedAttendees.add(key);
+    render();
+  }
+
+  function buyerOptionsHtml(record) {
+    const options = [{ value: "me", label: "Me" }, ...record.people.map((p) => ({ value: p.name, label: p.name }))];
+    return options
+      .map((o) => `<option value="${escapeHtml(o.value)}" ${record.buyer === o.value ? "selected" : ""}>${escapeHtml(o.label)}</option>`)
+      .join("");
+  }
+
+  function attendeeRowHtml(person, record) {
+    const isBuyer = record.buyer === person.name;
+    return `
+      <div class="attendee-row" data-name="${escapeHtml(person.name)}">
+        <span class="attendee-name">${escapeHtml(person.name)}${isBuyer ? ' <span class="buyer-tag">bought tickets</span>' : ""}</span>
+        ${!isBuyer ? `<label class="attendee-paid"><input type="checkbox" class="attendee-paid-checkbox" ${person.paid ? "checked" : ""} /> Paid</label>` : ""}
+        <button type="button" class="attendee-remove" title="Remove">&times;</button>
+      </div>
+    `;
+  }
+
+  function meRowHtml(record) {
+    const isBuyer = record.buyer === "me";
+    return `
+      <div class="attendee-row attendee-row-me">
+        <span class="attendee-name">Me${isBuyer ? ' <span class="buyer-tag">bought tickets</span>' : ""}</span>
+        ${!isBuyer ? `<label class="attendee-paid"><input type="checkbox" class="me-paid-checkbox" ${record.mePaid ? "checked" : ""} /> I&rsquo;ve paid</label>` : ""}
+      </div>
+    `;
+  }
+
+  function attendeesBlockHtml(key, record) {
+    const expanded = expandedAttendees.has(key);
+    const label = record.people.length ? `Who&rsquo;s going (${record.people.length + 1})` : "Who&rsquo;s going";
+    return `
+      <div class="attendees" data-key="${escapeHtml(key)}">
+        <button type="button" class="attendees-toggle">${label}</button>
+        <div class="attendees-panel" ${expanded ? "" : "hidden"}>
+          <div class="attendee-list">
+            ${meRowHtml(record)}
+            ${record.people.map((p) => attendeeRowHtml(p, record)).join("")}
+          </div>
+          <div class="attendee-add-row">
+            <input type="text" class="attendee-name-input" placeholder="Add person" />
+            <button type="button" class="attendee-add-btn">+ Add</button>
+          </div>
+          <label class="buyer-row">Tickets bought by
+            <select class="buyer-select">${buyerOptionsHtml(record)}</select>
+          </label>
+        </div>
+      </div>
+    `;
+  }
+
+  function wireAttendeesPanel(card, key) {
+    const container = card.querySelector(".attendees");
+    const toggle = container.querySelector(".attendees-toggle");
+    const panel = container.querySelector(".attendees-panel");
+
+    toggle.addEventListener("click", () => {
+      const willShow = panel.hidden;
+      panel.hidden = !willShow;
+      if (willShow) expandedAttendees.add(key);
+      else expandedAttendees.delete(key);
+    });
+
+    const nameInput = container.querySelector(".attendee-name-input");
+    const addBtn = container.querySelector(".attendee-add-btn");
+    function addPerson() {
+      const name = nameInput.value.trim();
+      if (!name) return;
+      updateAttendeeRecord(key, (record) => {
+        if (!record.people.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
+          record.people.push({ name, paid: false });
+        }
+      });
+    }
+    addBtn.addEventListener("click", addPerson);
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addPerson();
+      }
+    });
+
+    container.querySelectorAll(".attendee-remove").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const name = btn.closest(".attendee-row").dataset.name;
+        updateAttendeeRecord(key, (record) => {
+          record.people = record.people.filter((p) => p.name !== name);
+          if (record.buyer === name) record.buyer = "me";
+        });
+      });
+    });
+
+    container.querySelectorAll(".attendee-paid-checkbox").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const name = cb.closest(".attendee-row").dataset.name;
+        updateAttendeeRecord(key, (record) => {
+          const person = record.people.find((p) => p.name === name);
+          if (person) person.paid = cb.checked;
+        });
+      });
+    });
+
+    const mePaidCb = container.querySelector(".me-paid-checkbox");
+    if (mePaidCb) {
+      mePaidCb.addEventListener("change", () => {
+        updateAttendeeRecord(key, (record) => {
+          record.mePaid = mePaidCb.checked;
+        });
+      });
+    }
+
+    container.querySelector(".buyer-select").addEventListener("change", (e) => {
+      updateAttendeeRecord(key, (record) => {
+        record.buyer = e.target.value;
+      });
+    });
   }
 
   function render() {
     const manual = loadManualConcerts();
     const allConcerts = [...CONCERTS, ...manual];
     const nowPartsDefault = zonedParts(new Date(), DEFAULT_TIME_ZONE);
+    const attendeesAll = loadAttendees();
 
     const upcoming = allConcerts
       .map((c) => {
         const timeZone = c.timeZone || DEFAULT_TIME_ZONE;
         const parts = zonedParts(new Date(c.date), timeZone);
         const nowParts = zonedParts(new Date(), timeZone);
-        return { ...c, timeZone, parts, days: daysBetween(parts, nowParts) };
+        return { ...c, timeZone, parts, days: daysBetween(parts, nowParts), key: dedupeKey(c) };
       })
       .filter((c) => c.days >= 0)
       .sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -175,6 +328,7 @@
 
         const badge = daysUntilLabel(c.days);
         const isManual = Boolean(c.id);
+        const attendeeRecord = getAttendeeRecord(attendeesAll, c.key);
 
         card.innerHTML = `
           <div class="concert-date">
@@ -190,6 +344,7 @@
             </div>
             ${c.address ? `<div class="concert-address">${escapeHtml(c.address)}</div>` : ""}
             <div class="concert-source">${escapeHtml(c.source)}</div>
+            ${attendeesBlockHtml(c.key, attendeeRecord)}
           </div>
           ${badge ? `<div class="concert-badge">${badge}</div>` : ""}
           ${isManual ? '<button type="button" class="concert-remove" title="Remove">&times;</button>' : ""}
@@ -198,6 +353,7 @@
         if (isManual) {
           card.querySelector(".concert-remove").addEventListener("click", () => removeManualConcert(c.id));
         }
+        wireAttendeesPanel(card, c.key);
 
         list.appendChild(card);
       }
