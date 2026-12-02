@@ -1,9 +1,10 @@
-// Snapshot of confirmed upcoming concerts, pulled from Gmail (Etix purchase
-// confirmations) and Google Calendar, last refreshed 2026-11-11 (originally
-// built 2026-08-01). Marketing/newsletter emails (Ticketmaster onsale
-// alerts, SeatGeek recommendations, Live Nation lawn-ticket promos) were
-// excluded — only events with an actual ticket purchase or a calendar
-// invite are listed here. See README.md for how to refresh this list.
+// Snapshot of confirmed upcoming concerts, pulled from Gmail (Etix and
+// Portland'5/Paciolan purchase confirmations) and Google Calendar, last
+// refreshed 2026-12-02 (originally built 2026-08-01). Marketing/newsletter
+// emails (Ticketmaster onsale alerts, SeatGeek recommendations, Live Nation
+// lawn-ticket promos) were excluded — only events with an actual ticket
+// purchase or a calendar invite are listed here. See README.md for how to
+// refresh this list.
 
 const CONCERTS = [
   {
@@ -47,5 +48,19 @@ const CONCERTS = [
     venue: "Aladdin Theater",
     address: "3017 Southeast Milwaukie Avenue, Portland, OR",
     source: "Etix purchase (Order #465444584)",
+  },
+  {
+    artist: "Conversations with Nick Cave",
+    date: "2027-04-12T19:30:00-07:00",
+    venue: "Arlene Schnitzer Concert Hall",
+    address: "1037 Southwest Broadway, Portland, OR",
+    source: "Portland'5 purchase (Confirmation #TS-340346962-PCPA26:97396-35763826)",
+  },
+  {
+    artist: "Getdown Services",
+    date: "2027-04-25T20:00:00-07:00",
+    venue: "Wonder Ballroom",
+    address: "128 Northeast Russell Street, Portland, OR",
+    source: "Etix purchase (Order #480891074)",
   },
 ];
